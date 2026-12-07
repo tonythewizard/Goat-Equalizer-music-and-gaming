@@ -36,7 +36,8 @@ fn default_gaming_fallback() -> String {
     "gaming_r6_footsteps".to_string()
 }
 fn default_update_repo() -> String {
-    env::var("GOAT_UPDATE_REPO").unwrap_or_else(|_| "tonythewizard/goat-equalizer".to_string())
+    env::var("GOAT_UPDATE_REPO")
+        .unwrap_or_else(|_| "tonythewizard/Goat-Equalizer-music-and-gaming".to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
