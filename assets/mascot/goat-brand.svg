@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <!-- Warm cartoon fur & snout gradients (classic eMule mascot vibe!) -->
+    <radialGradient id="furGrad" cx="46%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#fff8eb"/>
+      <stop offset="68%" stop-color="#f3dfc1"/>
+      <stop offset="100%" stop-color="#d7b487"/>
+    </radialGradient>
+    <radialGradient id="muzzleGrad" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffe7cf"/>
+      <stop offset="70%" stop-color="#f6c79e"/>
+      <stop offset="100%" stop-color="#de9e6d"/>
+    </radialGradient>
+    <linearGradient id="hornGrad" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="tongueGrad" x1="138" y1="168" x2="178" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff6b93"/>
+      <stop offset="60%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+    <radialGradient id="earInner" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </radialGradient>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#drop)">
+    <!-- Big goofy floppy cartoon ears sticking way out (classic eMule silhouette!) -->
+    <g>
+      <!-- Left ear -->
+      <path d="M74 102 C36 80, 10 92, 14 114 C18 134, 48 136, 74 122 Z"
+            fill="url(#furGrad)" stroke="#1a1614" stroke-width="6.5" stroke-linejoin="round"/>
+      <path d="M62 108 C38 96, 24 102, 26 113 C28 123, 46 124, 64 116 Z"
+            fill="url(#earInner)"/>
+      <!-- Right ear (tilted slightly perkier for goofy asymmetry) -->
+      <path d="M182 98 C218 72, 246 84, 242 108 C238 129, 206 132, 182 118 Z"
+            fill="url(#furGrad)" stroke="#1a1614" stroke-width="6.5" stroke-linejoin="round"/>
+      <path d="M194 104 C218 90, 232 96, 230 107 C228 117, 208 119, 192 112 Z"
+            fill="url(#earInner)"/>
+    </g>
+
+    <!-- Ridged cartoon goat horns curving out -->
+    <path d="M98 76 C84 36, 52 18, 34 38 C28 45, 36 52, 46 48 C62 42, 74 60, 80 82 Z"
+          fill="url(#hornGrad)" stroke="#1a1614" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M66 48 Q74 44 79 52 M74 61 Q82 57 86 65" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>
+
+    <path d="M158 74 C172 34, 204 16, 222 36 C228 43, 220 50, 210 46 C194 40, 182 58, 176 80 Z"
+          fill="url(#hornGrad)" stroke="#1a1614" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M190 46 Q182 42 177 50 M182 59 Q174 55 170 63" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- Scruffy goatee beard sticking down -->
+    <path d="M104 198 C98 220, 108 238, 120 242 C126 232, 130 242, 138 240 C150 235, 156 218, 150 198 Z"
+          fill="#e7d3b7" stroke="#1a1614" stroke-width="6" stroke-linejoin="round"/>
+
+    <!-- Chunky expressive cartoon goat head -->
+    <path d="M74 100 C74 62, 182 62, 182 100 C186 126, 184 152, 176 174 C168 196, 150 208, 128 208 C106 208, 88 196, 80 174 C72 152, 70 126, 74 100 Z"
+          fill="url(#furGrad)" stroke="#1a1614" stroke-width="6.5" stroke-linejoin="round"/>
+
+    <!-- Messy spiky cartoon tuft on forehead -->
+    <path d="M104 72 C108 46, 122 48, 125 66 C132 44, 149 48, 146 68 C154 58, 162 66, 156 76"
+          fill="#fff5e4" stroke="#1a1614" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Big bulbous comic snout (classic eMule nose proportion!) -->
+    <path d="M76 156 C74 132, 182 132, 180 156 C182 184, 160 206, 128 206 C96 206, 74 184, 76 156 Z"
+          fill="url(#muzzleGrad)" stroke="#1a1614" stroke-width="6" stroke-linejoin="round"/>
+
+    <!-- Cheek blushes -->
+    <ellipse cx="89" cy="158" rx="9" ry="5.5" fill="#fb7185" opacity="0.45"/>
+    <ellipse cx="167" cy="158" rx="9" ry="5.5" fill="#fb7185" opacity="0.45"/>
+
+    <!-- Huge goofy cartoon eyes (mismatched & slightly cross-eyed like eMule!) -->
+    <!-- Left eye (BIG) -->
+    <ellipse cx="101" cy="112" rx="22" ry="25" fill="#ffffff" stroke="#1a1614" stroke-width="6"/>
+    <!-- Slightly raised goofy eyebrow -->
+    <path d="M80 86 Q98 76 116 84" stroke="#1a1614" stroke-width="5.5" stroke-linecap="round"/>
+    <!-- Left horizontal goat pupil looking slightly inward/up -->
+    <ellipse cx="107" cy="114" rx="10" ry="7.5" fill="#f59e0b"/>
+    <rect x="100" y="110.5" width="14" height="6.5" rx="3.2" fill="#111827" transform="rotate(-10 107 114)"/>
+    <circle cx="98" cy="105" r="4.5" fill="#ffffff"/>
+
+    <!-- Right eye (slightly smaller & quirky) -->
+    <ellipse cx="152" cy="115" rx="19" ry="22" fill="#ffffff" stroke="#1a1614" stroke-width="6"/>
+    <!-- Tilted cheeky eyebrow -->
+    <path d="M137 89 Q154 83 172 93" stroke="#1a1614" stroke-width="5.5" stroke-linecap="round"/>
+    <!-- Right horizontal goat pupil looking slightly inward/down -->
+    <ellipse cx="146" cy="118" rx="9.5" ry="7" fill="#f59e0b"/>
+    <rect x="139.5" y="114.5" width="13" height="6" rx="3" fill="#111827" transform="rotate(12 146 118)"/>
+    <circle cx="153" cy="108" r="4" fill="#ffffff"/>
+
+    <!-- Big funny nostrils -->
+    <ellipse cx="111" cy="154" rx="6.5" ry="4.5" transform="rotate(-22 111 154)" fill="#2d1e17"/>
+    <ellipse cx="145" cy="154" rx="6.5" ry="4.5" transform="rotate(22 145 154)" fill="#2d1e17"/>
+
+    <!-- Huge cheeky cartoon grin + goofy buck tooth -->
+    <path d="M96 173 C112 192, 146 192, 162 172"
+          stroke="#1a1614" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <!-- Cheeky mouth corner dimples -->
+    <path d="M93 169 Q95 174 99 175 M165 168 Q163 173 159 174" stroke="#1a1614" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Cute white buck tooth poking out -->
+    <path d="M111 182 L111 193 C111 196, 122 196, 122 193 L122 184 Z"
+          fill="#ffffff" stroke="#1a1614" stroke-width="4.5" stroke-linejoin="round"/>
+
+    <!-- Big floppy cartoon tongue hanging way out to the side! -->
+    <path d="M128 184 C144 182, 162 184, 168 202 C174 220, 162 240, 146 240 C130 240, 122 224, 125 204 Z"
+          fill="url(#tongueGrad)" stroke="#1a1614" stroke-width="6" stroke-linejoin="round"/>
+    <!-- Tongue shine & center crease -->
+    <path d="M144 191 Q149 211 146 227" stroke="#881337" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+    <ellipse cx="156" cy="204" rx="4.5" ry="8" transform="rotate(-14 156 204)" fill="#ffffff" opacity="0.4"/>
+  </g>
+</svg>

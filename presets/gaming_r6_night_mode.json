@@ -1,0 +1,38 @@
+{
+  "id": "gaming_r6_night_mode",
+  "name": "Rainbow Six Siege — Night Mode Max",
+  "category": "gaming",
+  "game": "Rainbow Six Siege",
+  "description": "Compressione aggressiva full-band: tiene a bada C4, flashbang e raffiche mentre porta in primo piano i passi in crouch lontani.",
+  "process_match": ["RainbowSix.exe", "RainbowSix_BE.exe", "RainbowSix_Vulkan.exe"],
+  "preamp_db": 0.0,
+  "eq_enabled": true,
+  "eq_bands": [
+    { "enabled": true, "type": "high_pass", "freq_hz": 90.0,   "gain_db": 0.0,  "q": 0.71 },
+    { "enabled": true, "type": "low_shelf", "freq_hz": 140.0,  "gain_db": -4.5, "q": 0.75 },
+    { "enabled": true, "type": "bell",      "freq_hz": 320.0,  "gain_db": -3.5, "q": 1.25 },
+    { "enabled": true, "type": "bell",      "freq_hz": 1800.0, "gain_db": 3.2,  "q": 1.40 },
+    { "enabled": true, "type": "bell",      "freq_hz": 3400.0, "gain_db": 4.8,  "q": 1.60 },
+    { "enabled": true, "type": "bell",      "freq_hz": 6200.0, "gain_db": 1.5,  "q": 1.80 },
+    { "enabled": true, "type": "bell",      "freq_hz": 9200.0, "gain_db": -2.5, "q": 2.20 }
+  ],
+  "comp": {
+    "enabled": true,
+    "auto_makeup": false,
+    "threshold_db": -30.0,
+    "ratio": 6.5,
+    "knee_db": 8.0,
+    "attack_ms": 1.5,
+    "release_ms": 90.0,
+    "makeup_db": 7.5,
+    "sidechain_hpf_hz": 0.0,
+    "mix": 1.0
+  },
+  "limiter": {
+    "enabled": true,
+    "mode": "zero_latency",
+    "ceiling_db": -1.5,
+    "release_ms": 40.0,
+    "lookahead_ms": 0.0
+  }
+}

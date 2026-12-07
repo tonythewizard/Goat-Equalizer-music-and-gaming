@@ -1,0 +1,37 @@
+{
+  "id": "gaming_fps_competitive",
+  "name": "FPS Competitivo — Generico",
+  "category": "gaming",
+  "game": "FPS Generico",
+  "description": "Profilo bilanciato per CS2, Valorant e Apex: bassi controllati, chiarezza su 2.4-4.5 kHz, compressore moderato e limiter 0 ms.",
+  "process_match": ["cs2.exe", "VALORANT-Win64-Shipping.exe", "r5apex.exe"],
+  "preamp_db": -1.0,
+  "eq_enabled": true,
+  "eq_bands": [
+    { "enabled": true, "type": "high_pass",  "freq_hz": 70.0,   "gain_db": 0.0,  "q": 0.71 },
+    { "enabled": true, "type": "low_shelf",  "freq_hz": 130.0,  "gain_db": -3.0, "q": 0.75 },
+    { "enabled": true, "type": "bell",       "freq_hz": 300.0,  "gain_db": -2.5, "q": 1.20 },
+    { "enabled": true, "type": "bell",       "freq_hz": 2400.0, "gain_db": 3.5,  "q": 1.40 },
+    { "enabled": true, "type": "bell",       "freq_hz": 4500.0, "gain_db": 2.8,  "q": 1.60 },
+    { "enabled": true, "type": "high_shelf", "freq_hz": 9500.0, "gain_db": -1.5, "q": 0.80 }
+  ],
+  "comp": {
+    "enabled": true,
+    "auto_makeup": false,
+    "threshold_db": -22.0,
+    "ratio": 3.2,
+    "knee_db": 6.0,
+    "attack_ms": 4.0,
+    "release_ms": 120.0,
+    "makeup_db": 3.0,
+    "sidechain_hpf_hz": 100.0,
+    "mix": 1.0
+  },
+  "limiter": {
+    "enabled": true,
+    "mode": "zero_latency",
+    "ceiling_db": -0.8,
+    "release_ms": 50.0,
+    "lookahead_ms": 0.0
+  }
+}

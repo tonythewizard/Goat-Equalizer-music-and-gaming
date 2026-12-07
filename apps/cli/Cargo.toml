@@ -1,0 +1,9 @@
+[package]
+name = "goat-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+goat-bridge = { path = "../../crates/goat-bridge" }
+serde_json.workspace = true

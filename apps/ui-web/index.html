@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en" data-theme="graphite">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GOAT Equalizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Navigation Rail -->
+    <aside class="rail">
+      <div class="brand">
+        <img class="brand-logo" src="assets/goat-brand.svg" alt="GOAT Equalizer" />
+        <div>
+          <div class="brand-title">GOAT Equalizer</div>
+          <div class="brand-status on" id="brand-power-status">
+            <span class="status-led"></span>
+            <span id="brand-power-text">ON</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="group">
+        <button class="mode-pill active" id="mode-music-btn" data-mode="music" data-i18n="mode_music">Music</button>
+        <button class="mode-pill" id="mode-gaming-btn" data-mode="gaming" data-i18n="mode_gaming">Gaming</button>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="eq">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>
+          </svg>
+          <span data-i18n="nav_eq">Equalizer</span>
+          <span class="nav-dot" id="dot-eq"></span>
+        </button>
+
+        <button class="nav-btn" data-view="presets">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M7 9h10M7 13h6"/>
+          </svg>
+          <span data-i18n="nav_presets">Presets &amp; Games</span>
+        </button>
+
+        <button class="nav-btn" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span data-i18n="nav_settings">Devices &amp; Setup</span>
+        </button>
+      </nav>
+
+      <!-- Always-visible Audio Source Selector in Foreground -->
+      <div class="audio-source-box">
+        <div class="audio-source-head">
+          <span class="audio-source-lbl" data-i18n="audio_source">Audio Source</span>
+          <span class="source-status" id="source-status-badge">
+            <span class="source-led" id="source-status-led"></span>
+            <span id="source-status-text"></span>
+          </span>
+        </div>
+        <select id="sel-audio-source" class="audio-source-select"></select>
+      </div>
+
+      <!-- Live Meters Footer -->
+      <div class="rail-meters">
+        <div class="meter-row">
+          <span>OUT L</span>
+          <div class="meter-track"><div class="meter-fill" id="meter-out-l"></div></div>
+          <span class="meter-val" id="val-out-l">-∞</span>
+        </div>
+        <div class="meter-row">
+          <span>OUT R</span>
+          <div class="meter-track"><div class="meter-fill" id="meter-out-r"></div></div>
+          <span class="meter-val" id="val-out-r">-∞</span>
+        </div>
+        <div class="meter-row gr">
+          <span>COMP</span>
+          <div class="meter-track"><div class="meter-fill gr-comp" id="meter-comp-gr"></div></div>
+          <span class="meter-val" id="val-comp-gr">0.0</span>
+        </div>
+        <div class="meter-row gr">
+          <span>LIM</span>
+          <div class="meter-track"><div class="meter-fill gr-lim" id="meter-lim-gr"></div></div>
+          <span class="meter-val" id="val-lim-gr">0.0</span>
+        </div>
+        <div class="backend-pill" id="backend-status">Backend: Standby</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- Top Signal Chain, Quick Preset + Save/Undo/Redo & Power ON/OFF Bar -->
+      <header class="topbar">
+        <div class="chain-strip">
+          <div class="chain-nodes">
+            <button class="chain-chip" id="chip-eq" data-i18n="chip_eq">1. EQ</button>
+            <span class="chain-arrow">→</span>
+            <button class="chain-chip" id="chip-warmth" data-i18n="chip_warmth">2. Warmth</button>
+            <span class="chain-arrow">→</span>
+            <button class="chain-chip" id="chip-comp" data-i18n="chip_comp">3. Comp</button>
+            <span class="chain-arrow">→</span>
+            <button class="chain-chip" id="chip-limiter" data-i18n="chip_limiter">4. Limiter</button>
+          </div>
+
+          <div class="topbar-preset-tools">
+            <select id="sel-topbar-preset" class="topbar-preset-select"></select>
+            <button class="icon-btn" id="btn-preset-save" title="Save">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                <polyline points="17 21 17 13 7 13 7 21"/>
+                <polyline points="7 3 7 8 15 8"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-preset-save-as" title="Save as new preset">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-preset-rename" title="Rename preset">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-preset-import-txt" title="Import .txt into preset">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-preset-export-txt" title="Export preset as .txt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-preset-reset" title="Reset preset to default">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                <path d="M3 3v5h5"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-undo" title="Undo (Ctrl+Z)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7v6h6"/>
+                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-redo" title="Redo (Ctrl+Y)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 7v6h-6"/>
+                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>
+              </svg>
+            </button>
+          </div>
+
+          <span class="auto-badge" id="auto-process-badge" style="display:none"></span>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" id="btn-sim-toggle">Simulator: OFF</button>
+          <button class="power-btn is-on" id="btn-power">
+            <span class="power-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                <path d="M12 2.5v8.5"/>
+                <path d="M6.4 6.4a8.2 8.2 0 1 0 11.2 0"/>
+              </svg>
+            </span>
+            <span class="power-label" id="power-btn-label">ON</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Auto-Update Notification Banner (shown only when a newer version is found) -->
+      <div class="update-banner" id="update-banner" hidden>
+        <div class="update-banner-left">
+          <strong id="update-banner-title">New version available!</strong>
+          <span class="muted" id="update-banner-progress"></span>
+        </div>
+        <div class="update-banner-actions">
+          <div class="update-progress-track" id="update-progress-track" hidden>
+            <div class="update-progress-fill" id="update-progress-fill"></div>
+          </div>
+          <button class="btn btn-sm btn-primary" id="btn-banner-install" data-i18n="btn_download_install">Download &amp; Install</button>
+          <button class="btn btn-sm btn-ghost" id="btn-banner-dismiss">✕</button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: EQUALIZZATORE PRO-Q STYLE + DOCK COMPRESSORE & LIMITER -->
+      <section class="view active" id="view-eq">
+        <div class="card eq-canvas-card">
+          <div class="card-head eq-pro-head">
+            <div>
+              <h2 data-i18n="eq_title">Parametric Equalizer</h2>
+              <p class="muted" data-i18n="eq_subtitle_pro">Double-click to add point · Drag Freq/Gain · Wheel for Q · Alt+Drag to Solo</p>
+            </div>
+            <div class="eq-pro-toolbar">
+              <button class="btn btn-sm btn-primary" id="btn-add-band" data-i18n="btn_add_band">+ Add Point</button>
+              <button class="btn btn-sm ai-toggle-btn" id="btn-ai-assist">✨ <span data-i18n="btn_ai_assist">AI Assist</span></button>
+              <button class="btn btn-sm active-toggle" id="btn-spectrum-toggle" data-i18n="btn_spectrum">Spectrum</button>
+              <button class="btn btn-sm active-toggle" id="btn-peaks-toggle" data-i18n="btn_peaks">Peak Finder</button>
+              <button class="btn btn-sm btn-ghost" id="btn-freeze-toggle" data-i18n="btn_freeze">Freeze</button>
+              <select id="sel-eq-range" class="mini-select" title="dB Scale">
+                <option value="12">±12 dB</option>
+                <option value="18" selected>±18 dB</option>
+                <option value="30">±30 dB</option>
+              </select>
+              <div class="preamp-box">
+                <label><span data-i18n="preamp">Preamp</span> <strong id="lbl-preamp">0.0 dB</strong></label>
+                <input type="range" id="rng-preamp" min="-18" max="18" step="0.1" value="0" />
+                <button class="btn btn-sm" id="btn-auto-preamp" data-i18n="auto">Auto</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Non-Destructive AI Audio Assistant Bar (0 ms latency, hidden when OFF) -->
+          <div class="ai-strip" id="ai-assist-bar" hidden>
+            <div class="ai-strip-left">
+              <span class="ai-pulse-dot" id="ai-pulse-dot"></span>
+              <span class="ai-scene-pill" id="ai-scene-pill">Listening...</span>
+              <span class="ai-insight-text" id="ai-insight-text"></span>
+            </div>
+            <div class="ai-strip-actions">
+              <button class="btn btn-sm btn-ai-apply" id="btn-ai-apply" disabled data-i18n="btn_ai_apply">Apply AI EQ</button>
+              <button class="btn btn-sm btn-ghost" id="btn-ai-autoscene" data-i18n="btn_ai_autoscene">Auto-Scene: OFF</button>
+              <button class="btn btn-sm btn-ghost" id="btn-ai-off" title="Turn AI Assist OFF">✕</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="eq-canvas"></canvas>
+            <div class="eq-cursor-hud" id="eq-cursor-hud" hidden></div>
+          </div>
+        </div>
+
+        <div class="card band-editor-card">
+          <div class="band-tabs-row">
+            <div class="band-tabs" id="band-pills"></div>
+            <span class="band-count-badge" id="lbl-band-count">0 / 24</span>
+          </div>
+          <div class="band-controls pro-band-controls" id="band-controls">
+            <div class="ctrl-actions-group">
+              <button class="btn btn-sm solo-btn" id="btn-band-solo" title="Audition / Solo frequency (or Alt+Drag)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14">
+                  <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                  <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                </svg>
+                <span data-i18n="btn_solo">Solo</span>
+              </button>
+              <button class="btn btn-sm" id="btn-band-toggle">Active</button>
+              <button class="btn btn-sm btn-danger-ghost" id="btn-band-delete" title="Delete band">✕</button>
+            </div>
+            <div class="ctrl">
+              <label data-i18n="filter_type">Filter Type</label>
+              <select id="sel-band-type">
+                <option value="bell">Bell</option>
+                <option value="low_shelf">Low Shelf</option>
+                <option value="high_shelf">High Shelf</option>
+                <option value="high_pass">Low Cut (HPF)</option>
+                <option value="low_pass">High Cut (LPF)</option>
+                <option value="notch">Notch</option>
+                <option value="band_pass">Band Pass</option>
+                <option value="tilt_shelf">Tilt Shelf</option>
+              </select>
+            </div>
+            <div class="ctrl" id="ctrl-band-slope">
+              <label data-i18n="lbl_slope">Slope</label>
+              <select id="sel-band-slope">
+                <option value="6">6 dB/oct</option>
+                <option value="12" selected>12 dB/oct</option>
+                <option value="18">18 dB/oct</option>
+                <option value="24">24 dB/oct</option>
+                <option value="36">36 dB/oct</option>
+                <option value="48">48 dB/oct</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label><span data-i18n="frequency">Frequency</span> <strong id="lbl-band-freq">1000 Hz</strong></label>
+              <input type="range" id="rng-band-freq" min="0" max="1000" step="1" value="560" />
+            </div>
+            <div class="ctrl">
+              <label><span data-i18n="gain">Gain</span> <strong id="lbl-band-gain">0.0 dB</strong></label>
+              <input type="range" id="rng-band-gain" min="-30" max="30" step="0.1" value="0" />
+            </div>
+            <div class="ctrl">
+              <label><span data-i18n="q_factor">Q Factor</span> <strong id="lbl-band-q">1.41</strong></label>
+              <input type="range" id="rng-band-q" min="0.1" max="24" step="0.05" value="1.41" />
+            </div>
+            <div class="ctrl ctrl-end">
+              <button class="btn btn-sm btn-ghost" id="btn-eq-flat" data-i18n="reset_eq">Flatten EQ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Dock: Neural Warmth, Compressor & Limiter -->
+        <div class="fx-dock-row">
+          <div class="fx-dock-card" id="dock-warmth">
+            <div class="fx-dock-main" id="dock-warmth-open">
+              <div class="fx-dock-title-wrap">
+                <span class="fx-dot warmth-dot" id="dot-warmth"></span>
+                <div>
+                  <div class="fx-dock-title" data-i18n="dock_warmth_title">Neural Warmth</div>
+                  <div class="fx-dock-summary" id="summary-warmth"></div>
+                </div>
+              </div>
+              <div class="fx-dock-right">
+                <div class="mini-gr">
+                  <span id="mini-warmth-val">0%</span>
+                  <div class="meter-track"><div class="meter-fill gr-warmth" id="mini-warmth-bar"></div></div>
+                </div>
+                <button class="btn btn-sm" id="btn-warmth-quick-toggle">OFF</button>
+                <span class="chevron" id="chev-warmth">▾</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="fx-dock-card" id="dock-comp">
+            <div class="fx-dock-main" id="dock-comp-open">
+              <div class="fx-dock-title-wrap">
+                <span class="fx-dot" id="dot-comp"></span>
+                <div>
+                  <div class="fx-dock-title" data-i18n="dock_comp_title">Dynamic Compressor</div>
+                  <div class="fx-dock-summary" id="summary-comp"></div>
+                </div>
+              </div>
+              <div class="fx-dock-right">
+                <div class="mini-gr">
+                  <span id="mini-comp-gr-val">0.0 dB</span>
+                  <div class="meter-track"><div class="meter-fill gr-comp" id="mini-comp-gr"></div></div>
+                </div>
+                <button class="btn btn-sm" id="btn-comp-quick-toggle">OFF</button>
+                <span class="chevron" id="chev-comp">▾</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="fx-dock-card" id="dock-limiter">
+            <div class="fx-dock-main" id="dock-lim-open">
+              <div class="fx-dock-title-wrap">
+                <span class="fx-dot" id="dot-limiter"></span>
+                <div>
+                  <div class="fx-dock-title" data-i18n="dock_lim_title">Brickwall Limiter</div>
+                  <div class="fx-dock-summary" id="summary-lim"></div>
+                </div>
+              </div>
+              <div class="fx-dock-right">
+                <div class="mini-gr">
+                  <span id="mini-lim-gr-val">0.0 dB</span>
+                  <div class="meter-track"><div class="meter-fill gr-lim" id="mini-lim-gr"></div></div>
+                </div>
+                <button class="btn btn-sm" id="btn-lim-quick-toggle">ON</button>
+                <span class="chevron" id="chev-lim">▾</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expandable Neural Warmth (C11 Micro-GRU) Drawer -->
+        <div class="fx-drawer" id="drawer-warmth" hidden>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="warmth_title">Neural Analog / Tube Warmth</h2>
+                  <p class="muted" data-i18n="warmth_sub">2x Oversampled C11 Micro-GRU · 0.0 ms latency · Safe bypass keeps preset intact</p>
+                </div>
+                <button class="btn btn-sm" id="btn-warmth-enable">Warmth: OFF</button>
+              </div>
+              <div class="warmth-models">
+                <button class="mode-card active" id="btn-warmth-triode" data-wmodel="triode_tube">
+                  <div class="mode-card-title" data-i18n="warmth_m_triode">Triode Tube (Hi-Fi)</div>
+                  <div class="mode-card-sub" data-i18n="warmth_m_triode_sub">Rich 2nd harmonics &amp; musical tube bias sag</div>
+                </button>
+                <button class="mode-card" id="btn-warmth-tape" data-wmodel="warm_tape">
+                  <div class="mode-card-title" data-i18n="warmth_m_tape">Analog Tape (15 ips)</div>
+                  <div class="mode-card-sub" data-i18n="warmth_m_tape_sub">Smooth 3rd-order glue &amp; silky highs</div>
+                </button>
+                <button class="mode-card" id="btn-warmth-console" data-wmodel="console_xform">
+                  <div class="mode-card-title" data-i18n="warmth_m_console">Studio Transformer</div>
+                  <div class="mode-card-sub" data-i18n="warmth_m_console_sub">Warm LF hysteresis &amp; open studio presence</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="warmth_controls_title">Harmonic Drive &amp; Telemetry</h2>
+                  <p class="muted" data-i18n="warmth_controls_sub">Auto loudness-matched so you hear pure analog richness</p>
+                </div>
+                <span class="tag-amber">2× OS Micro-GRU · 0 ms</span>
+              </div>
+              <div class="slider-grid">
+                <div class="ctrl">
+                  <label><span data-i18n="warmth_drive">Warmth / Drive</span> <strong id="lbl-warmth-drive">35%</strong></label>
+                  <input type="range" id="rng-warmth-drive" min="0" max="100" step="1" value="35" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="dry_wet">Dry / Wet Mix</span> <strong id="lbl-warmth-mix">100%</strong></label>
+                  <input type="range" id="rng-warmth-mix" min="0" max="100" step="1" value="100" />
+                </div>
+              </div>
+              <div class="lim-bar-wrap" style="margin-top: 16px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <label class="muted" data-i18n="warmth_meter_lbl">Live Neural Harmonics</label>
+                  <strong id="stat-warmth-sat">0%</strong>
+                </div>
+                <div class="meter-track tall" style="margin-top: 6px"><div class="meter-fill gr-warmth" id="warmth-big-sat"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expandable Compressor Drawer -->
+        <div class="fx-drawer" id="drawer-comp" hidden>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="comp_curve_title">Transfer Curve &amp; Gain Reduction</h2>
+                  <p class="muted" data-i18n="comp_curve_sub">Stereo-Linked: preserves directional footstep imaging</p>
+                </div>
+                <button class="btn btn-sm" id="btn-comp-enable">Compressor: OFF</button>
+              </div>
+              <div class="comp-visual">
+                <canvas id="comp-canvas"></canvas>
+                <div class="gr-column">
+                  <span class="gr-title">GR</span>
+                  <div class="gr-vert-track"><div class="gr-vert-fill" id="comp-big-gr"></div></div>
+                  <span class="gr-readout" id="comp-big-gr-val">0.0 dB</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="comp_params_title">Compressor Parameters</h2>
+                  <p class="muted" data-i18n="comp_params_sub">Night Mode / Footstep Boost or musical glue</p>
+                </div>
+                <span class="tag-emerald">Stereo-Linked</span>
+              </div>
+
+              <div class="slider-grid">
+                <div class="ctrl">
+                  <label><span data-i18n="threshold">Threshold</span> <strong id="lbl-comp-thresh">-24.0 dB</strong></label>
+                  <input type="range" id="rng-comp-thresh" min="-50" max="0" step="0.5" value="-24" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="ratio">Ratio</span> <strong id="lbl-comp-ratio">4.0 : 1</strong></label>
+                  <input type="range" id="rng-comp-ratio" min="1" max="20" step="0.1" value="4" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="soft_knee">Soft Knee</span> <strong id="lbl-comp-knee">6.0 dB</strong></label>
+                  <input type="range" id="rng-comp-knee" min="0" max="18" step="0.5" value="6" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="attack">Attack</span> <strong id="lbl-comp-attack">3.0 ms</strong></label>
+                  <input type="range" id="rng-comp-attack" min="0.1" max="100" step="0.1" value="3" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="release">Release</span> <strong id="lbl-comp-release">110 ms</strong></label>
+                  <input type="range" id="rng-comp-release" min="10" max="1000" step="5" value="110" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="makeup_gain">Makeup Gain</span> <strong id="lbl-comp-makeup">+4.5 dB</strong></label>
+                  <input type="range" id="rng-comp-makeup" min="-6" max="18" step="0.5" value="4.5" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="sidechain_hpf">Sidechain HPF</span> <strong id="lbl-comp-schpf">110 Hz</strong></label>
+                  <input type="range" id="rng-comp-schpf" min="0" max="250" step="5" value="110" />
+                  <span class="hint" data-i18n="sidechain_hint">0 Hz = Full-band · 100–140 Hz = no bass pumping</span>
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="dry_wet">Dry / Wet Mix</span> <strong id="lbl-comp-mix">100%</strong></label>
+                  <input type="range" id="rng-comp-mix" min="0" max="100" step="1" value="100" />
+                </div>
+              </div>
+
+              <div class="inline-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="chk-comp-automakeup" />
+                  <span data-i18n="auto_makeup">Auto-Makeup Gain</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expandable Limiter Drawer -->
+        <div class="fx-drawer" id="drawer-limiter" hidden>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="lim_title">Brickwall Peak Limiter</h2>
+                  <p class="muted" data-i18n="lim_sub">Protects ears &amp; headphones from explosions and clipping</p>
+                </div>
+                <button class="btn btn-sm" id="btn-lim-enable">Limiter: ON</button>
+              </div>
+
+              <div class="limiter-modes">
+                <button class="mode-card active" id="btn-lim-zero" data-lmode="zero_latency">
+                  <div class="mode-card-title" data-i18n="lim_zero_title">Zero-Latency (Gaming)</div>
+                  <div class="mode-card-sub" data-i18n="lim_zero_sub">0.0 ms added · Instant catch for competitive FPS</div>
+                </button>
+                <button class="mode-card" id="btn-lim-lookahead" data-lmode="lookahead">
+                  <div class="mode-card-title" data-i18n="lim_look_title">Lookahead (Hi-Fi Music)</div>
+                  <div class="mode-card-sub" data-i18n="lim_look_sub">1.5–3.0 ms lookahead · Transparent on transients</div>
+                </button>
+              </div>
+
+              <div class="slider-grid" style="margin-top: 16px">
+                <div class="ctrl">
+                  <label><span data-i18n="ceiling">Ceiling</span> <strong id="lbl-lim-ceiling">-0.3 dBFS</strong></label>
+                  <input type="range" id="rng-lim-ceiling" min="-12" max="-0.1" step="0.1" value="-0.3" />
+                </div>
+                <div class="ctrl">
+                  <label><span data-i18n="release">Release</span> <strong id="lbl-lim-release">50 ms</strong></label>
+                  <input type="range" id="rng-lim-release" min="5" max="500" step="5" value="50" />
+                </div>
+                <div class="ctrl" id="ctrl-lim-lookahead">
+                  <label><span data-i18n="lookahead">Lookahead</span> <strong id="lbl-lim-lookahead">1.5 ms</strong></label>
+                  <input type="range" id="rng-lim-lookahead" min="0.5" max="3.0" step="0.1" value="1.5" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 data-i18n="lim_status_title">Real-Time Protection Status</h2>
+              <div class="stat-boxes">
+                <div class="stat-box">
+                  <span class="stat-lbl" data-i18n="dsp_latency">DSP Latency</span>
+                  <span class="stat-val" id="stat-lim-latency">0.00 ms</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-lbl" data-i18n="limiter_gr">Limiter GR</span>
+                  <span class="stat-val" id="stat-lim-gr">0.0 dB</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-lbl" data-i18n="ceiling_hit">Ceiling Hit</span>
+                  <span class="stat-val" id="stat-lim-hit">Clean</span>
+                </div>
+              </div>
+              <div class="lim-bar-wrap">
+                <label class="muted" data-i18n="peak_reduction">Active Peak Reduction</label>
+                <div class="meter-track tall" style="margin-top: 6px"><div class="meter-fill gr-lim" id="lim-big-gr"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PRESET & GIOCHI -->
+      <section class="view" id="view-presets">
+        <div class="preset-columns">
+          <div class="card">
+            <div class="card-head">
+              <h2 data-i18n="presets_music_title">Music Presets (Hi-Fi)</h2>
+              <span class="tag-accent" data-i18n="presets_music_tag">AutoEQ Ready</span>
+            </div>
+            <div class="preset-grid" id="music-presets-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 data-i18n="presets_gaming_title">Gaming Presets</h2>
+              <span class="tag-amber" data-i18n="presets_gaming_tag">Process Auto-Switch</span>
+            </div>
+            <div class="preset-grid" id="gaming-presets-list"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 16px">
+          <div class="card">
+            <h2 data-i18n="save_preset_title">Save Custom Preset</h2>
+            <p class="muted" data-i18n="save_preset_sub">Save current chain and optionally bind it to a game.</p>
+            <div class="form-grid">
+              <input type="text" id="inp-preset-name" data-i18n-placeholder="ph_preset_name" placeholder="Preset name" />
+              <select id="sel-preset-cat">
+                <option value="gaming" data-i18n="mode_gaming">Gaming</option>
+                <option value="music" data-i18n="mode_music">Music</option>
+              </select>
+              <input type="text" id="inp-preset-game" data-i18n-placeholder="ph_preset_game" placeholder="Game (optional)" />
+              <input type="text" id="inp-preset-procs" data-i18n-placeholder="ph_preset_procs" placeholder="Processes" />
+              <button class="btn btn-primary" id="btn-save-preset" data-i18n="btn_save_preset">Save Preset</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head" style="margin-bottom: 6px">
+              <div>
+                <h2 data-i18n="autoeq_title">Import AutoEQ / .txt Profile</h2>
+                <p class="muted" data-i18n="autoeq_sub">Load an Equalizer APO / AutoEQ .txt file or paste its text.</p>
+              </div>
+              <button class="btn btn-sm" id="btn-pick-autoeq-file" data-i18n="btn_choose_txt">Choose .txt File</button>
+            </div>
+            <div class="form-grid">
+              <div class="inline-grid-2">
+                <input type="text" id="inp-autoeq-name" data-i18n-placeholder="ph_autoeq_name" placeholder="Preset name" />
+                <select id="sel-autoeq-cat">
+                  <option value="music" data-i18n="mode_music">Music</option>
+                  <option value="gaming" data-i18n="mode_gaming">Gaming</option>
+                </select>
+              </div>
+              <textarea id="txt-autoeq" rows="4" placeholder="Preamp: -5.4 dB&#10;Filter 1: ON LSC Fc 105 Hz Gain 4.5 dB Q 0.71&#10;Filter 2: ON PK Fc 2400 Hz Gain 2.0 dB Q 1.50"></textarea>
+              <button class="btn btn-primary" id="btn-import-autoeq" data-i18n="btn_import_autoeq">Import &amp; Apply .txt</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DISPOSITIVI & SETUP -->
+      <section class="view" id="view-settings">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 data-i18n="devices_title">System Audio Devices</h2>
+                <p class="muted" id="devices-subtitle" data-i18n="devices_sub_win">Native Windows APO</p>
+              </div>
+              <button class="btn btn-sm" id="btn-refresh-devices" data-i18n="btn_refresh">Refresh</button>
+            </div>
+            <div class="devices-list" id="devices-list"></div>
+            <p class="hint" style="margin-top: 12px" data-i18n="devices_auto_note"></p>
+
+            <!-- Updates Panel -->
+            <div class="divider"></div>
+            <div class="card-head" style="margin-bottom: 8px">
+              <h2 data-i18n="updates_title">Software Updates</h2>
+              <span class="tag-accent" id="lbl-app-version">v0.1.0</span>
+            </div>
+            <label class="checkbox-label" style="margin-bottom: 10px">
+              <input type="checkbox" id="chk-auto-updates" checked />
+              <span data-i18n="lbl_auto_updates">Check for updates automatically on startup</span>
+            </label>
+            <div class="inline-row" style="margin-top: 6px">
+              <button class="btn btn-sm" id="btn-check-updates" data-i18n="btn_check_updates">Check for Updates</button>
+              <button class="btn btn-sm btn-primary" id="btn-settings-install" hidden data-i18n="btn_download_install">Download &amp; Install</button>
+              <span class="muted" id="lbl-update-status"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="prefs_title">Preferences &amp; System</h2>
+
+            <div class="pref-block">
+              <label data-i18n="lbl_language">Language</label>
+              <select id="sel-language">
+                <option value="auto" id="opt-lang-auto" data-i18n="lang_auto">Auto (System)</option>
+                <option value="it">Italiano</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="zh">中文 (简体)</option>
+              </select>
+            </div>
+
+            <div class="pref-block">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chk-tray-close" checked />
+                <span data-i18n="lbl_tray_close">Keep running in system tray when closing window</span>
+              </label>
+            </div>
+
+            <div class="pref-block">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chk-autostart" />
+                <span data-i18n="lbl_autostart">Start automatically with OS (launches minimized to tray)</span>
+              </label>
+            </div>
+
+            <div class="pref-block">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chk-auto-switch" checked />
+                <span data-i18n="lbl_auto_switch">Game Auto-Switch</span>
+              </label>
+            </div>
+
+            <div class="pref-block">
+              <label data-i18n="lbl_theme">Theme</label>
+              <div class="theme-picker" id="theme-picker">
+                <button class="theme-chip active" data-theme="graphite">Graphite</button>
+                <button class="theme-chip" data-theme="dark">Ocean Dark</button>
+                <button class="theme-chip" data-theme="emerald">Emerald</button>
+                <button class="theme-chip" data-theme="light">Light</button>
+              </div>
+            </div>
+
+            <div class="pref-block">
+              <label data-i18n="lbl_simulator">Live Signal Simulator</label>
+              <div class="inline-row" style="margin-top: 2px">
+                <button class="btn btn-sm" id="btn-sim-r6" data-i18n="btn_sim_r6">Test R6 Siege</button>
+                <button class="btn btn-sm" id="btn-sim-music" data-i18n="btn_sim_music">Test Music</button>
+                <button class="btn btn-sm btn-ghost" id="btn-sim-stop" data-i18n="btn_stop">Stop</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Quick "Save New Preset" Modal (accessible right from topbar) -->
+  <div class="modal-backdrop" id="modal-save-preset" hidden>
+    <div class="modal-card">
+      <h2 data-i18n="modal_save_new_title">Save New Preset</h2>
+      <p class="muted" data-i18n="save_preset_sub">Save current chain as a new preset.</p>
+      <div class="form-grid">
+        <input type="text" id="modal-preset-name" data-i18n-placeholder="ph_preset_name" placeholder="Preset name" />
+        <select id="modal-preset-cat">
+          <option value="music" data-i18n="mode_music">Music</option>
+          <option value="gaming" data-i18n="mode_gaming">Gaming</option>
+        </select>
+        <input type="text" id="modal-preset-game" data-i18n-placeholder="ph_preset_game" placeholder="Game (optional)" />
+        <input type="text" id="modal-preset-procs" data-i18n-placeholder="ph_preset_procs" placeholder="Processes (optional)" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btn-modal-cancel" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn btn-primary" id="btn-modal-confirm" data-i18n="btn_save_preset">Save Preset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pro-Q Right-Click EQ Node Context Menu (Shape, Width/Q, Slope, Solo, Delete) -->
+  <div class="eq-ctx-menu" id="eq-node-menu" hidden>
+    <div class="eq-ctx-head">
+      <div class="eq-ctx-title-wrap">
+        <span class="eq-ctx-swatch" id="ctx-band-swatch"></span>
+        <span class="eq-ctx-title" id="ctx-band-title">B1 · 1.00 kHz</span>
+      </div>
+      <button class="eq-ctx-close" id="ctx-close" title="Close">✕</button>
+    </div>
+
+    <div class="eq-ctx-section">
+      <div class="eq-ctx-label" data-i18n="ctx_shape">Filter Shape</div>
+      <div class="eq-ctx-shapes" id="ctx-shapes-grid">
+        <button class="ctx-shape-btn" data-shape="bell">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 13 C7 13 9 3 14 3 C19 3 21 13 26 13"/></svg>
+          <span>Bell</span>
+        </button>
+        <button class="ctx-shape-btn" data-shape="low_shelf">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4 L9 4 C13 4 15 12 19 12 L26 12"/></svg>
+          <span>Low Shelf</span>
+        </button>
+        <button class="ctx-shape-btn" data-shape="high_shelf">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12 L9 12 C13 12 15 4 19 4 L26 4"/></svg>
+          <span>High Shelf</span>
+        </button>
+        <button class="ctx-shape-btn" data-shape="high_pass">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 14 C7 14 9 4 14 4 L26 4"/></svg>
+          <span>Low Cut</span>
+        </button>
+        <button class="ctx-shape-btn" data-shape="low_pass">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4 L14 4 C19 4 21 14 26 14"/></svg>
+          <span>High Cut</span>
+        </button>
+        <button class="ctx-shape-btn" data-shape="notch">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4 L10 4 C12 4 13 14 14 14 C15 14 16 4 18 4 L26 4"/></svg>
+          <span>Notch</span>
+        </button>
+        <button class="ctx-shape-btn" data-shape="band_pass">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 14 L8 14 C11 14 12 3 14 3 C16 3 17 14 20 14 L26 14"/></svg>
+          <span>Band Pass</span>
+        </button>
+        <button class="ctx-shape-btn" data-shape="tilt_shelf">
+          <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12 C9 12 19 4 26 4"/></svg>
+          <span>Tilt</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="eq-ctx-section">
+      <div class="eq-ctx-label-row">
+        <span class="eq-ctx-label" data-i18n="ctx_width">Peak Width (Q)</span>
+        <strong class="eq-ctx-val" id="ctx-q-val">Q 1.41</strong>
+      </div>
+      <div class="eq-ctx-q-presets" id="ctx-q-presets">
+        <button class="ctx-chip" data-q="0.5" data-i18n="ctx_q_wide">Wide</button>
+        <button class="ctx-chip" data-q="1.0" data-i18n="ctx_q_broad">Broad</button>
+        <button class="ctx-chip" data-q="2.0" data-i18n="ctx_q_med">Medium</button>
+        <button class="ctx-chip" data-q="4.5" data-i18n="ctx_q_narrow">Narrow</button>
+        <button class="ctx-chip" data-q="10.0" data-i18n="ctx_q_cone">Cone</button>
+      </div>
+      <div class="eq-ctx-q-slider-row">
+        <span class="ctx-mini-lbl" data-i18n="ctx_q_wide">Wide</span>
+        <input type="range" id="ctx-rng-q" min="0" max="1000" step="1" value="500" />
+        <span class="ctx-mini-lbl" data-i18n="ctx_q_cone">Cone</span>
+      </div>
+    </div>
+
+    <div class="eq-ctx-section" id="ctx-slope-section" hidden>
+      <div class="eq-ctx-label" data-i18n="lbl_slope">Slope</div>
+      <div class="eq-ctx-slopes" id="ctx-slopes-row">
+        <button class="ctx-chip" data-slope="6">6</button>
+        <button class="ctx-chip" data-slope="12">12</button>
+        <button class="ctx-chip" data-slope="18">18</button>
+        <button class="ctx-chip" data-slope="24">24</button>
+        <button class="ctx-chip" data-slope="36">36</button>
+        <button class="ctx-chip" data-slope="48">48</button>
+      </div>
+    </div>
+
+    <div class="eq-ctx-actions">
+      <button class="btn btn-sm solo-btn" id="ctx-btn-solo">🎧 <span data-i18n="btn_solo">Solo</span></button>
+      <button class="btn btn-sm btn-ghost" id="ctx-btn-zero" data-i18n="ctx_reset_gain">0 dB</button>
+      <button class="btn btn-sm ctx-btn-del" id="ctx-btn-delete" data-i18n="ctx_delete_point">Delete</button>
+    </div>
+  </div>
+
+  <!-- Rename Preset Modal -->
+  <div class="modal-backdrop" id="modal-rename-preset" hidden>
+    <div class="modal-card">
+      <h2 data-i18n="modal_rename_title">Rename Preset</h2>
+      <p class="muted" data-i18n="modal_rename_sub">Enter a new name for this preset.</p>
+      <div class="form-grid">
+        <input type="text" id="modal-rename-input" data-i18n-placeholder="ph_preset_name" placeholder="Preset name" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btn-rename-cancel" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn btn-primary" id="btn-rename-confirm" data-i18n="btn_rename">Rename</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden .txt file input for instant cross-platform EQ .txt import -->
+  <input type="file" id="inp-import-txt-file" accept=".txt,text/plain" hidden />
+
+  <div class="toast" id="toast"></div>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

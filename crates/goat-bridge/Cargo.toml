@@ -1,0 +1,13 @@
+[package]
+name = "goat-bridge"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+cc = "1.2"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
