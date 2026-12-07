@@ -527,10 +527,11 @@ html, body {
 /* Bottom Dock for Neural Warmth, Compressor & Limiter inside EQ view */
 .fx-dock-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 .fx-dock-card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -548,15 +549,20 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 15px;
+  gap: 8px;
+  padding: 11px 12px;
   cursor: pointer;
 }
 .fx-dock-title-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
+}
+.fx-dock-title-wrap > div {
+  min-width: 0;
+  flex: 1;
 }
 .fx-dot {
   width: 10px;
@@ -673,11 +679,11 @@ html, body {
 .fx-dock-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   flex-shrink: 0;
 }
 .mini-gr {
-  width: 66px;
+  width: 50px;
   display: flex;
   flex-direction: column;
   gap: 3px;

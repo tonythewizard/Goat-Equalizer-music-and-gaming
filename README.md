@@ -16,6 +16,10 @@
   <img src="https://img.shields.io/badge/UI-6%20Languages%20(EN%20%7C%20IT%20%7C%20ES%20%7C%20FR%20%7C%20DE%20%7C%20ZH)-informational.svg" alt="6-Language UI" />
 </p>
 
+<p align="center">
+  <img src="assets/screenshots/eq-music-ai.png" alt="GOAT Equalizer — Parametric EQ, Live FFT Spectrum, AI Assist &amp; Neural Warmth" width="920" />
+</p>
+
 ---
 
 ### Why GOAT Equalizer?
@@ -46,6 +50,15 @@ Most system-wide equalizers either rely on dated text-file frontends, inject fra
 - **Windows 10/11 Native MFX APO (`GoatEqualizerAPO.dll`):** Pure Win32 COM DLL (zero ATL/MFC, static `/MT` CRT) running directly inside Windows Audio Engine (`audiodg.exe`) with COM aggregation + Free-Threaded Marshaler and automatic `FxProperties` backup (`C:\ProgramData\GoatEqualizer\backups\`). **Zero process injection, zero game hooks — safe with BattlEye, EAC, and Vanguard.**
 - **Linux Native PipeWire C11 Daemon (`goat-pipewire-daemon`):** Runs in userspace with zero root privileges and integrates directly with PipeWire filter graphs.
 - **Standalone Self-Contained Executable:** Embeds the Windows APO DLL & helper (or Linux PipeWire daemon) directly inside `goat-equalizer.exe`, uses `CREATE_NO_WINDOW` + native Win32 `ShellExecuteExW` (`SW_HIDE`) for zero console window flashes, single-instance tray focus, 4 themes (*Graphite, Ocean Dark, Emerald, Light*), 6 auto-detected languages, and GitHub Releases auto-updater.
+
+---
+
+### Screenshots
+
+| Competitive Gaming Mode &amp; Pro-Q Right-Click Filter Menu | Presets, Auto-Switch &amp; Equalizer APO `.txt` Import/Export |
+| :---: | :---: |
+| <img src="assets/screenshots/eq-gaming-context-menu.png" alt="Gaming Mode with Footstep Zone and Right-Click Filter Shape/Q Menu" width="460" /> | <img src="assets/screenshots/presets-and-txt.png" alt="Music &amp; Gaming Presets, Rename and .txt Import/Export" width="460" /> |
+| *Rainbow Six Siege Footsteps profile (`0.00 ms` latency), Footstep Zone (`1.5–4.5 kHz`), and floating right-click node menu (8 filter shapes, Wide ↔ Cone Q).* | *Music &amp; Gaming preset columns with per-preset Rename, `.txt` Import/Export, game process Auto-Switch chips, and AutoEQ `.txt` importer.* |
 
 ---
 
