@@ -1,5 +1,7 @@
 pub mod ffi;
 pub mod neural;
+#[cfg(target_os = "linux")]
+pub mod pipewire;
 pub mod presets;
 pub mod watcher;
 

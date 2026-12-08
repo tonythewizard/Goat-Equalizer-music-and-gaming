@@ -15,18 +15,28 @@ const EMBED_APO_CTL: &[u8] = include_bytes!(env!("GOAT_EMBED_APO_CTL"));
 #[cfg(all(target_os = "linux", goat_has_embedded_pw))]
 const EMBED_PW_DAEMON: &[u8] = include_bytes!(env!("GOAT_EMBED_PW_DAEMON"));
 
-fn write_if_changed(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+fn write_if_changed(path: &Path, bytes: &[u8]) -> std::io::Result<bool> {
     if let Ok(meta) = fs::metadata(path)
         && meta.len() == bytes.len() as u64
         && let Ok(existing) = fs::read(path)
         && existing == bytes
     {
-        return Ok(());
+        return Ok(false);
     }
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    fs::write(path, bytes)
+    #[cfg(target_os = "linux")]
+    {
+        let temp = path.with_extension(format!("{}.tmp", std::process::id()));
+        if let Err(err) = fs::write(&temp, bytes).and_then(|()| fs::rename(&temp, path)) {
+            let _ = fs::remove_file(&temp);
+            return Err(err);
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    fs::write(path, bytes)?;
+    Ok(true)
 }
 
 /// On Windows: extracts embedded `GoatEqualizerAPO.dll` and `goat-apo-ctl.exe` into `data_dir/runtime/`
@@ -80,6 +90,68 @@ pub fn windows_apo_dll_needs_upgrade() -> bool {
     }
 }
 
+/// Register the standalone executable with desktop shells before creating any windows.
+#[cfg(target_os = "linux")]
+pub fn install_linux_desktop_entry(app_id: &str) -> std::io::Result<()> {
+    use std::env;
+    use std::process::{Command, Stdio};
+
+    let data_home = env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
+        .ok_or_else(|| std::io::Error::other("User data directory not found"))?;
+    let executable = env::current_exe()?;
+    let executable = executable.to_str().filter(|path| !path.contains(['\n', '\r']))
+        .ok_or_else(|| std::io::Error::other("Executable path cannot be represented in a desktop entry"))?;
+    // Exec quoting has a second level of backslash escaping in the desktop file itself.
+    let mut exec = String::new();
+    for ch in executable.chars() {
+        match ch {
+            '%' => exec.push_str("%%"),
+            '\\' => exec.push_str(r"\\\\"),
+            '"' | '$' | '`' => {
+                exec.push_str(r"\\");
+                exec.push(ch);
+            }
+            _ => exec.push(ch),
+        }
+    }
+    let hicolor = data_home.join("icons/hicolor");
+    let icon_128 = write_if_changed(
+        &hicolor.join(format!("128x128/apps/{app_id}.png")),
+        include_bytes!("../icons/128x128.png"),
+    )?;
+    let icon_256 = write_if_changed(
+        &hicolor.join(format!("256x256/apps/{app_id}.png")),
+        include_bytes!("../icons/icon.png"),
+    )?;
+    let entry = format!(
+        "[Desktop Entry]\nType=Application\nName=GOAT Equalizer\nExec=\"{exec}\"\nIcon={app_id}\nStartupWMClass={app_id}\nTerminal=false\nCategories=AudioVideo;Audio;Mixer;\n"
+    );
+    let entry_changed = write_if_changed(
+        &data_home.join(format!("applications/{app_id}.desktop")),
+        entry.as_bytes(),
+    )?;
+    if icon_128 || icon_256 || entry_changed {
+        std::thread::spawn(move || {
+            if icon_128 || icon_256 {
+                let _ = Command::new("gtk-update-icon-cache")
+                    .args(["--ignore-theme-index", "--force"])
+                    .arg(hicolor)
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status();
+            }
+            let _ = Command::new("kbuildsycoca6")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        });
+    }
+    Ok(())
+}
+
 /// On Linux: extracts embedded `goat-pipewire-daemon` (or locates a local build/PATH binary)
 /// and spawns it automatically without root privileges.
 #[cfg(target_os = "linux")]
@@ -116,9 +188,10 @@ pub fn ensure_linux_pipewire_daemon_running(data_dir: &Path) -> Option<std::proc
 
     let bin = daemon_path?;
     Command::new(bin)
-        .stdin(Stdio::null())
+        .arg("--watch-parent")
+        .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
         .spawn()
+        .inspect_err(|err| eprintln!("Failed to launch GOAT PipeWire daemon: {err}"))
         .ok()
 }

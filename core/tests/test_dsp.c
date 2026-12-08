@@ -1,3 +1,7 @@
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "goat_dsp.h"
 #include "goat_ipc.h"
 
@@ -7,15 +11,22 @@
 #include <string.h>
 #include <time.h>
 
+#if !defined(_WIN32)
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #define PI 3.14159265358979323846
 
 static int g_failures = 0;
 
-#define CHECK(cond, fmt, ...)                                                    \
+#define CHECK(cond, ...)                                                         \
     do {                                                                         \
         if (!(cond)) {                                                           \
-            fprintf(stderr, "  [FAIL] %s:%d: " fmt "\n", __FILE__, __LINE__,     \
-                    ##__VA_ARGS__);                                              \
+            fprintf(stderr, "  [FAIL] %s:%d: ", __FILE__, __LINE__);            \
+            fprintf(stderr, __VA_ARGS__);                                        \
+            fputc('\n', stderr);                                                 \
             g_failures++;                                                        \
         }                                                                        \
     } while (0)
@@ -391,7 +402,16 @@ static void test_ipc_shm(void) {
 #endif
 
     goat_ipc_handle_t ui_h, dsp_h;
-    CHECK(goat_ipc_open(&ui_h, shm_name, 1) == 0, "Failed to create SHM");
+#if !defined(_WIN32)
+    /* An interrupted creator may leave a zero-length object behind. */
+    int empty_fd = shm_open(shm_name, O_RDWR | O_CREAT | O_EXCL, 0600);
+    CHECK(empty_fd >= 0, "Failed to create empty SHM fixture");
+    if (empty_fd >= 0) close(empty_fd);
+    int open_result = goat_ipc_open(&dsp_h, shm_name, 0);
+    CHECK(open_result < 0, "Open without creation must reject an incomplete SHM block");
+    if (open_result == 0) goat_ipc_close(&dsp_h);
+#endif
+    CHECK(goat_ipc_open(&ui_h, shm_name, 1) == 0, "Failed to initialize SHM");
     CHECK(goat_ipc_open(&dsp_h, shm_name, 0) == 0, "Failed to open existing SHM");
 
     goat_chain_config_t tx_cfg, rx_cfg;

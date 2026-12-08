@@ -683,8 +683,8 @@
     if (!invoke) return;
     const guid = e.target.value;
     try {
-      state.settings.selected_device_guid = guid;
       state.devices = await invoke("select_audio_device", { deviceGuid: guid });
+      state.settings.selected_device_guid = guid;
       renderAudioSources();
       const dev = state.devices.find((d) => d.guid === guid);
       if (dev) showToast(t("toast_source_changed", { name: dev.name }));
@@ -1205,7 +1205,8 @@
     }
 
     const selectedGuid = state.settings?.selected_device_guid || "";
-    let activeDev =
+    const activeDev =
+      devices.find((d) => d.is_active) ||
       devices.find((d) => d.guid.toLowerCase() === selectedGuid.toLowerCase()) ||
       devices.find((d) => d.is_default) ||
       devices[0];
@@ -1234,13 +1235,14 @@
         row.className = "device-row";
         row.innerHTML = `
           <div>
-            <div class="device-name">${dev.name} ${dev.is_default ? '<span class="tag-accent">DEFAULT</span>' : ""}</div>
+            <div class="device-name">${dev.is_default ? '<span class="tag-accent">DEFAULT</span>' : ""}</div>
             <div class="device-sub">${dev.apo_installed ? t("audio_source_active") : t("audio_source_configuring")}</div>
           </div>
           <div>
             ${isSelected ? `<span class="tag-emerald">${t("audio_source_active")}</span>` : `<button class="btn btn-sm btn-ghost">${t("audio_source")}</button>`}
           </div>
         `;
+        row.querySelector(".device-name").prepend(document.createTextNode(dev.name + " "));
         const btn = row.querySelector("button");
         if (btn) {
           btn.addEventListener("click", async () => {

@@ -101,6 +101,8 @@ pub struct AudioDeviceDto {
     pub name: String,
     pub is_default: bool,
     pub apo_installed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_active: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -201,7 +203,7 @@ fn push_config_to_shm(st: &mut InnerState, persist: bool) {
         st.shm = GoatShmBridge::open_default(true).ok();
     }
     if let Some(shm) = st.shm.as_mut() {
-        // Write target device BEFORE config so the config seqlock barrier publishes both atomically.
+        #[cfg(target_os = "windows")]
         shm.write_target_device(&st.settings.selected_device_guid);
         shm.write_config(&st.settings.config);
     }
@@ -250,8 +252,8 @@ fn build_bootstrap(g: &InnerState, preview_running: bool) -> BootstrapPayload {
     }
 }
 
+#[cfg(target_os = "windows")]
 fn find_apo_ctl_path(data_dir: &Path) -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
     if let Some(embedded_ctl) = embedded::ensure_windows_runtime(data_dir) {
         return Some(embedded_ctl);
     }
@@ -289,49 +291,24 @@ fn query_audio_devices(data_dir: &Path) -> Result<Vec<AudioDeviceDto>, String> {
             .map_err(|e| format!("Device JSON parse error: {e}"))?;
         Ok(parsed)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
     {
         let _ = data_dir;
-        // Enumerate real PipeWire/Pulse sinks when `pactl` is available, with clean fallback
-        let mut out_devs = Vec::new();
-        let default_name = platform::hidden_command("pactl")
-            .args(["get-default-sink"])
-            .output()
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-            .unwrap_or_default();
-
-        if let Ok(out) = platform::hidden_command("pactl")
-            .args(["list", "short", "sinks"])
-            .output()
-            && out.status.success()
-        {
-            let text = String::from_utf8_lossy(&out.stdout);
-            for line in text.lines() {
-                let cols: Vec<&str> = line.split('\t').collect();
-                if cols.len() >= 2 {
-                    let sink_name = cols[1].trim();
-                    if sink_name.is_empty() {
-                        continue;
-                    }
-                    out_devs.push(AudioDeviceDto {
-                        guid: sink_name.to_string(),
-                        name: sink_name.to_string(),
-                        is_default: sink_name == default_name,
-                        apo_installed: true,
-                    });
-                }
-            }
-        }
-        if out_devs.is_empty() {
-            out_devs.push(AudioDeviceDto {
-                guid: "pipewire-default".into(),
-                name: "PipeWire — GOAT Equalizer".into(),
-                is_default: true,
+        Ok(goat_bridge::pipewire::output_devices()?
+            .into_iter()
+            .map(|device| AudioDeviceDto {
+                guid: device.guid,
+                name: device.name,
+                is_default: device.active,
                 apo_installed: true,
-            });
-        }
-        Ok(out_devs)
+                is_active: Some(device.active),
+            })
+            .collect())
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    {
+        let _ = data_dir;
+        Ok(Vec::new())
     }
 }
 
@@ -893,9 +870,12 @@ fn list_audio_devices(
     if let Ok(mut g) = state.inner.lock() {
         g.cached_devices = devices.clone();
         g.last_device_scan = Some(Instant::now());
+        #[cfg(target_os = "windows")]
         let cur = g.settings.selected_device_guid.clone();
+        #[cfg(target_os = "windows")]
         let still_exists =
             !cur.is_empty() && devices.iter().any(|d| d.guid.eq_ignore_ascii_case(&cur));
+        #[cfg(target_os = "windows")]
         if !still_exists
             && let Some(def) = devices
                 .iter()
@@ -915,20 +895,28 @@ fn select_audio_device(
     app: tauri::AppHandle,
     state: State<'_, SharedAppState>,
 ) -> Result<Vec<AudioDeviceDto>, String> {
-    let data_dir = {
-        let mut guard = state.inner.lock().map_err(|_| "Lock error")?;
-        guard.settings.selected_device_guid = device_guid.clone();
-        push_config_to_shm(&mut guard, true);
-        guard.data_dir.clone()
-    };
-
+    let data_dir = state.inner.lock().map_err(|_| "Lock error")?.data_dir.clone();
     #[cfg(target_os = "linux")]
-    if !device_guid.is_empty() && device_guid != "pipewire-default" {
-        let _ = platform::hidden_command("pactl")
-            .args(["set-default-sink", &device_guid])
-            .status();
+    let devices = query_audio_devices(&data_dir)?;
+    #[cfg(target_os = "linux")]
+    if !devices.iter().any(|device| device.guid == device_guid) {
+        return Err("The selected PipeWire output is unavailable".into());
+    }
+    {
+        let mut guard = state.inner.lock().map_err(|_| "Lock error")?;
+        if guard.shm.is_none() {
+            guard.shm = GoatShmBridge::open_default(true).ok();
+        }
+        let shm = guard.shm.as_mut().ok_or("Audio shared memory is unavailable")?;
+        shm.write_target_device(&device_guid);
+        guard.settings.selected_device_guid = device_guid.clone();
+        #[cfg(target_os = "windows")]
+        push_config_to_shm(&mut guard, true);
+        #[cfg(not(target_os = "windows"))]
+        persist_settings(&guard.data_dir, &guard.settings);
     }
 
+    #[cfg(not(target_os = "linux"))]
     let devices = query_audio_devices(&data_dir)?;
     if let Ok(mut g) = state.inner.lock() {
         g.cached_devices = devices.clone();
@@ -951,6 +939,16 @@ fn select_audio_device(
 }
 
 pub fn run() {
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "linux")]
+    {
+        let app_id = &context.config().identifier;
+        gtk::glib::set_prgname(Some(app_id.as_str()));
+        if let Err(err) = embedded::install_linux_desktop_entry(app_id) {
+            eprintln!("Failed to install GOAT Equalizer desktop entry: {err}");
+        }
+    }
+
     #[cfg(target_os = "windows")]
     let _single_instance = match platform::acquire_single_instance() {
         Some(guard) => guard,
@@ -960,13 +958,11 @@ pub fn run() {
     let start_minimized = env::args().any(|a| a == "--minimized");
 
     let data_dir = resolve_data_dir();
-    #[cfg(target_os = "linux")]
-    let _pw_child = embedded::ensure_linux_pipewire_daemon_running(&data_dir);
 
     let mut settings = load_settings(&data_dir);
     let mut initial_devices = Vec::new();
     let mut initial_scan = None;
-    if settings.selected_device_guid.is_empty()
+    if cfg!(target_os = "windows") && settings.selected_device_guid.is_empty()
         && let Ok(devs) = query_audio_devices(&data_dir)
     {
         if let Some(def) = devs.iter().find(|d| d.is_default).or_else(|| devs.first()) {
@@ -984,7 +980,7 @@ pub fn run() {
     }
 
     let inner = Arc::new(Mutex::new(InnerState {
-        data_dir,
+        data_dir: data_dir.clone(),
         settings,
         shm,
         auto_switched_process: None,
@@ -1002,7 +998,7 @@ pub fn run() {
 
     let close_state = inner.clone();
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(shared)
         .on_window_event(move |window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
@@ -1026,6 +1022,11 @@ pub fn run() {
             }
         })
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            if let Some(window) = app.get_webview_window("main") {
+                window.set_icon(Image::from_bytes(include_bytes!("../icons/icon.png"))?)?;
+            }
+
             if start_minimized
                 && let Some(w) = app.get_webview_window("main")
             {
@@ -1171,8 +1172,9 @@ pub fn run() {
             thread::spawn(move || {
                 let mut watcher = ProcessWatcher::new();
                 let mut attempted_apo_guids: HashSet<String> = HashSet::new();
+                #[cfg(target_os = "windows")]
                 let mut attempted_dll_upgrade = false;
-                let mut known_device_guids: Vec<String> = Vec::new();
+                let mut known_devices = Vec::new();
                 let mut tick: u32 = 0;
                 let data_dir = watch_state
                     .lock()
@@ -1181,18 +1183,19 @@ pub fn run() {
 
                 loop {
                     // Check audio device hot-plug & APO status on startup (tick 0) then every 15s (zero console flash)
-                    if tick.is_multiple_of(5)
+                    if (cfg!(target_os = "linux") || tick.is_multiple_of(5))
                         && let Ok(devices) = query_audio_devices(&data_dir)
                     {
                         if let Ok(mut g) = watch_state.lock() {
                             g.cached_devices = devices.clone();
                             g.last_device_scan = Some(Instant::now());
                         }
-                        let current_guids: Vec<String> =
-                            devices.iter().map(|d| d.guid.clone()).collect();
-                        let topology_changed = current_guids != known_device_guids;
-                        if topology_changed {
-                            known_device_guids = current_guids;
+                        let current_devices: Vec<_> = devices
+                            .iter()
+                            .map(|d| (d.guid.clone(), d.is_active))
+                            .collect();
+                        if current_devices != known_devices {
+                            known_devices = current_devices;
                             let _ = app_handle.emit("goat-devices-changed", ());
                         }
 
@@ -1213,6 +1216,7 @@ pub fn run() {
                             for g in &new_missing {
                                 attempted_apo_guids.insert(g.clone());
                             }
+                            #[cfg(target_os = "windows")]
                             if dll_outdated {
                                 attempted_dll_upgrade = true;
                             }
@@ -1332,6 +1336,18 @@ pub fn run() {
             list_audio_devices,
             select_audio_device,
         ])
-        .run(tauri::generate_context!())
+        .build(context)
         .expect("Failed to start GOAT Equalizer");
+
+    #[cfg(target_os = "linux")]
+    let mut pipewire_child = embedded::ensure_linux_pipewire_daemon_running(&data_dir);
+    app.run(move |_, _event| {
+        #[cfg(target_os = "linux")]
+        if matches!(_event, tauri::RunEvent::Exit)
+            && let Some(mut child) = pipewire_child.take()
+        {
+            // wait() closes the parent-lifetime pipe before waiting for the daemon.
+            let _ = child.wait();
+        }
+    });
 }

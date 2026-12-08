@@ -1,3 +1,7 @@
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "goat_ipc.h"
 
 #include <stdio.h>
@@ -87,6 +91,7 @@ static int open_file_backed_shm(const char *path, int create_if_missing, HANDLE 
 #include <errno.h>
 #include <fcntl.h>
 #include <stdatomic.h>
+#include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -230,24 +235,26 @@ int goat_ipc_open(goat_ipc_handle_t *h, const char *name_override, int create_if
         ? name_override
         : GOAT_DEFAULT_SHM_NAME;
 
-    int fd = -1;
-    int created = 0;
-    if (create_if_missing) {
-        fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
-        if (fd >= 0) {
-            created = 1;
-            if (ftruncate(fd, (off_t)sizeof(goat_shm_block_t)) != 0) {
-                close(fd);
-                shm_unlink(name);
-                return -2;
-            }
-        } else if (errno == EEXIST) {
-            fd = shm_open(name, O_RDWR, 0600);
-        }
-    } else {
-        fd = shm_open(name, O_RDWR, 0600);
-    }
+    int flags = O_RDWR | (create_if_missing ? O_CREAT : 0);
+    int fd = shm_open(name, flags, 0600);
     if (fd < 0) return -3;
+
+    /* Serialize sizing and initialization before any process inspects the mapping. */
+    int result;
+    do {
+        result = flock(fd, LOCK_EX);
+    } while (result < 0 && errno == EINTR);
+    struct stat status;
+    if (result < 0 || fstat(fd, &status) < 0) {
+        close(fd);
+        return -2;
+    }
+
+    int created = status.st_size < (off_t)sizeof(goat_shm_block_t);
+    if (created && (!create_if_missing || ftruncate(fd, (off_t)sizeof(goat_shm_block_t)) < 0)) {
+        close(fd);
+        return -2;
+    }
 
     void *view = mmap(NULL, sizeof(goat_shm_block_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (view == MAP_FAILED) {
@@ -267,6 +274,7 @@ int goat_ipc_open(goat_ipc_handle_t *h, const char *name_override, int create_if
             return -5;
         }
     }
+    flock(fd, LOCK_UN);
     return 0;
 #endif
 }

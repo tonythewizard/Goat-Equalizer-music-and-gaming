@@ -7,13 +7,16 @@ use std::process::Command;
 
 /// Creates a `Command` that NEVER flashes a console/terminal window on Windows.
 pub fn hidden_command<S: AsRef<OsStr>>(program: S) -> Command {
-    let mut cmd = Command::new(program);
+    let cmd = Command::new(program);
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
+        let mut cmd = cmd;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd
     }
+    #[cfg(not(target_os = "windows"))]
     cmd
 }
 

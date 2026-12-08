@@ -321,8 +321,8 @@ impl NeuralAudioAssistant {
 
         let inst_probs = run_scene_mlp(&features);
         let p_alpha = if self.frames_analyzed < 10 { 0.22 } else { 0.08 };
-        for i in 0..NUM_SCENES {
-            self.scene_probs[i] += p_alpha * (inst_probs[i] - self.scene_probs[i]);
+        for (probability, instant) in self.scene_probs.iter_mut().zip(inst_probs) {
+            *probability += p_alpha * (instant - *probability);
         }
 
         let (mut best_idx, mut best_prob) = (0usize, self.scene_probs[0]);

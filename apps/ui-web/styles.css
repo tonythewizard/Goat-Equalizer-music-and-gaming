@@ -121,12 +121,14 @@ html, body {
   align-items: center;
   gap: 11px;
   padding: 4px 4px 8px;
+  contain: layout paint;
 }
 .brand-logo {
+  display: block;
+  flex-shrink: 0;
   width: 54px;
   height: 54px;
   object-fit: contain;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
 }
 .brand-title {
   font-weight: 800;
@@ -295,6 +297,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  contain: layout paint;
 }
 .meter-row {
   display: grid;

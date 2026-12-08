@@ -1168,6 +1168,7 @@ name = "goat-equalizer-app"
 version = "0.1.0"
 dependencies = [
  "goat-bridge",
+ "gtk",
  "reqwest 0.12.28",
  "serde",
  "serde_json",

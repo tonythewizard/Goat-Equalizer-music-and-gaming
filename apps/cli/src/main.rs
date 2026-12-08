@@ -1,6 +1,7 @@
 use goat_bridge::presets::builtin_presets;
 use goat_bridge::GoatShmBridge;
 use std::env;
+#[cfg(target_os = "windows")]
 use std::process::Command;
 
 fn print_help() {
@@ -11,6 +12,8 @@ fn print_help() {
     println!("  goat-cli apply <id>         Applica subito un preset al motore DSP via SHM");
     println!("  goat-cli bypass <on|off>    Attiva/disattiva il bypass globale");
     println!("  goat-cli devices            Elenca i dispositivi audio di sistema");
+    #[cfg(target_os = "linux")]
+    println!("  goat-cli select-device <id> Seleziona l’uscita PipeWire");
 }
 
 fn main() {
@@ -111,7 +114,34 @@ fn main() {
             }
             #[cfg(target_os = "linux")]
             {
-                let _ = Command::new("wpctl").arg("status").status();
+                match goat_bridge::pipewire::output_devices() {
+                    Ok(devices) => {
+                        for device in devices {
+                            let active = if device.active { '*' } else { ' ' };
+                            println!("{active} {} — {}", device.guid, device.name);
+                        }
+                    }
+                    Err(err) => {
+                        eprintln!("{err}");
+                        std::process::exit(1);
+                    }
+                }
+            }
+        }
+        #[cfg(target_os = "linux")]
+        "select-device" => {
+            let select = || -> Result<(), String> {
+                let id = args.get(1).ok_or("Uso: goat-cli select-device <id>")?;
+                if !goat_bridge::pipewire::output_devices()?.iter().any(|d| d.guid == *id) {
+                    return Err(format!("Uscita PipeWire non disponibile: {id}"));
+                }
+                let mut shm = GoatShmBridge::open_default(true).map_err(|err| err.to_string())?;
+                shm.write_target_device(id);
+                Ok(())
+            };
+            if let Err(err) = select() {
+                eprintln!("{err}");
+                std::process::exit(1);
             }
         }
         "ai-probe" => match GoatShmBridge::open_default(true) {
